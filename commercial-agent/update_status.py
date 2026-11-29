@@ -148,6 +148,25 @@ def redact_contact(contact: dict) -> dict:
     }
 
 
+def redact_cached_contacts(cached: object) -> list:
+    """Apply the fresh-contact projection to legacy rows from status.json."""
+    if not isinstance(cached, list):
+        return []
+
+    contacts = []
+    for row in cached:
+        if not isinstance(row, dict):
+            continue
+        fields = {key: value for key, value in row.items() if isinstance(value, str)}
+        contact_id = fields.get("id", "").removeprefix("hs_")
+        if not contact_id.isascii() or not contact_id.isdecimal():
+            continue
+        fields["lastmodifieddate"] = fields.get("last_activity", "")
+        fields["createdate"] = fields.get("created_at", "")
+        contacts.append(redact_contact({"id": contact_id, "properties": fields}))
+    return contacts
+
+
 def fetch_hubspot_deals() -> list:
     """Fetch deals from HubSpot pipeline."""
     if not requests or not os.getenv("HUBSPOT_API_KEY"):
@@ -367,7 +386,7 @@ def update_status(routine_name: str):
         status["contacts"] = contacts
         status["active_contacts"] = len(contacts)
     except Exception:
-        status.setdefault("contacts", [])
+        status["contacts"] = redact_cached_contacts(status.get("contacts"))
         if metrics["contacts"] > 0:
             status["active_contacts"] = metrics["contacts"]
 
