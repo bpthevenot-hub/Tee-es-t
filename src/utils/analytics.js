@@ -1,3 +1,7 @@
+import security from "quiz-security";
+
+const { escapeCsvField } = security;
+
 // ─────────────────────────────────────────────────────────
 // ANALYTICS & DATA COLLECTION UTILITIES
 // Collecte enrichie, session tracking, export
@@ -291,7 +295,7 @@ export function exportSessionsAsCSV() {
       s.profile?.scores?.curieux || 0,
       s.profile?.scores?.social || 0,
     ]
-      .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+      .map(escapeCsvField)
       .join(",");
   });
 
